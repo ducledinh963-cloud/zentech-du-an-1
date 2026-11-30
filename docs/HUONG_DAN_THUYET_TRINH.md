@@ -164,7 +164,7 @@ Mọi thứ đã có trong thư mục `NOP_BAI_GIAI_DOAN_2/`:
 | `05_Checklist_Cong_Viec_25_11_2026.docx` | Danh sách việc đã làm, để trả lời "nhóm làm được những gì" |
 | `ZenTech_SourceCode.zip` + `2_Database/` | Source code và cơ sở dữ liệu nộp kèm |
 
-> **Lưu ý:** slide hiện tại là bản Giai đoạn 1 (ghi 117 ca kiểm thử, 26 bảng). Trước buổi báo cáo cần sửa 3 slide cho đúng số mới: **188 ca kiểm thử**, **28 bảng**, và thêm 1 slide "Chức năng mới" (đơn hàng 1 chiều, trả hàng, ví, phân quyền, dữ liệu Apple).
+> **Slide:** `04_Slide_Thuyet_Trinh.pptx` (28 slide) đi đúng 6 phần ở Phần 3. Mỗi phần mở bằng một slide số lớn ghi "Người trình bày" – đến slide đó là đến lượt bạn. Sửa dòng "Người trình bày: người phụ trách..." thành tên thật trước buổi báo cáo (sửa trong `scratch/make_presentation.py` rồi chạy lại, hoặc sửa thẳng trong PowerPoint).
 
 ### Số liệu nên thuộc
 

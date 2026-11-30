@@ -31,7 +31,7 @@ $canReturn = OrderModel::canReturn($order);
                 </span>
             </div>
             <p class="text-xs text-zinc-400">
-                Đặt ngày <?= date('d/m/Y lúc H:i', strtotime($order['created_at'])) ?>
+                Đặt ngày <?= date('d/m/Y', strtotime($order['created_at'])) . ' lúc ' . date('H:i', strtotime($order['created_at'])) ?>
             </p>
         </div>
 

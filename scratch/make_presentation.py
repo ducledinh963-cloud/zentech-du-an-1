@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Tạo presentation.pptx (16:9, 24 slide) tóm tắt báo cáo Giai đoạn 1 của ZenTech.
+Tạo presentation.pptx (16:9) cho buổi báo cáo Giai đoạn 2 của ZenTech, theo bố cục 6 phần trong docs/HUONG_DAN_THUYET_TRINH.md.
 
 Nguồn số liệu: scratch/data/survey_stats.json (khảo sát 139 phản hồi), scratch/data/flow_result.txt
 (kết quả kiểm thử), và các con số đã ghi trong báo cáo (26 bảng, 29 khóa ngoại, 330 sản phẩm...).
@@ -71,7 +71,7 @@ def new_slide(title=None, kicker=None):
         text(s, 0.6, 0.62, 12.1, 0.8, title, 28, True, INK, anchor="top")
         s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.6), Inches(1.42), Inches(0.9), Emu(38100)).fill.solid()
         bar = s.shapes[-1]; bar.fill.fore_color.rgb = ACCENT; bar.line.fill.background()
-        text(s, 0.6, 7.02, 8, 0.3, "ZenTech  |  Báo cáo Giai đoạn 1  |  Nhóm 1 Dự án 1", 9, False, MUTED)
+        text(s, 0.6, 7.02, 8, 0.3, "ZenTech  |  Báo cáo Giai đoạn 2  |  Nhóm 1 Dự án 1", 9, False, MUTED)
         text(s, 11.9, 7.02, 0.85, 0.3, str(slide_no[0]), 9, False, MUTED, align="right")
     return s
 
@@ -175,23 +175,85 @@ def pct(q): return [r["pct"] for r in STATS[q]["rows"]]
 def lab(q): return [r["label"] for r in STATS[q]["rows"]]
 
 
+
+from PIL import Image
+IMG = ROOT / "scratch/data/slides_img"
+
+
+def shot(s, name, x, y, w, h, crop_top=0.0, crop_h=1.0, crop_side=0.0):
+    """Ảnh chụp màn hình vừa khung (giữ tỉ lệ; cắt dọc theo crop_top/crop_h, cắt đều hai bên theo crop_side), có viền mảnh."""
+    p = IMG / name
+    iw, ih = Image.open(p).size
+    vis_w, vis_h = iw * (1 - 2 * crop_side), ih * crop_h
+    scale = min(w / vis_w, h / vis_h)
+    pw, ph = vis_w * scale, vis_h * scale
+    px, py = x + (w - pw) / 2, y + (h - ph) / 2
+    pic = s.shapes.add_picture(str(p), Inches(px), Inches(py), Inches(pw), Inches(ph))
+    pic.crop_top, pic.crop_bottom = crop_top, max(0.0, 1 - crop_top - crop_h)
+    pic.crop_left = pic.crop_right = crop_side
+    pic.line.color.rgb = LINE; pic.line.width = Pt(0.75)
+    return pic
+
+
+def flow_steps(s, y, steps, w=None, h=1.35, size=12, start_x=0.6, total=12.15):
+    w = w or total / len(steps)
+    for i, t_ in enumerate(steps):
+        x = start_x + i * w
+        sh = s.shapes.add_shape(MSO_SHAPE.CHEVRON if i else MSO_SHAPE.PENTAGON, Inches(x), Inches(y), Inches(w - 0.04), Inches(h))
+        hot = i in (0, len(steps) - 1)
+        sh.fill.solid(); sh.fill.fore_color.rgb = ACCENT if hot else ACCENT_SOFT; sh.line.fill.background(); sh.shadow.inherit = False
+        sh.adjustments[0] = 0.3  # mũi nhọn ngắn hơn mặc định để chữ có chỗ
+        notch = h * 0.3 if i else 0  # chữ nằm trong thân mũi tên, tránh phần khuyết bên trái
+        text(s, x + notch + 0.04, y + 0.08, w - notch - 0.2, h - 0.16, t_, size, True, rgb("FFFFFF") if hot else INK, align="center")
+
+
+def part(n, title, sub, who):
+    """Slide mở đầu mỗi phần: giúp người nghe biết đang ở đâu, người nói biết đến lượt mình."""
+    s = new_slide()
+    box(s, 0, 0, 13.333, 7.5, ACCENT_SOFT, radius=False)
+    text(s, 0.9, 1.6, 3, 1.6, f"0{n}", 96, True, ACCENT, anchor="top")
+    text(s, 0.9, 3.35, 11.5, 1.0, title, 44, True, INK, anchor="top")
+    text(s, 0.9, 4.45, 11.5, 0.6, sub, 18, False, MUTED, anchor="top")
+    text(s, 0.9, 6.3, 11.5, 0.4, "Người trình bày: " + who, 14, True, ACCENT)
+    return s
+
+
+flow = [(m.group(1) == "PASS", m.group(2)) for l in (ROOT / "scratch/data/flow_result.txt").read_text(encoding="utf-8").splitlines()
+        if (m := re.match(r"(PASS|FAIL) \[(.+?)\]", l))]
+e2e = [l for l in (ROOT / "scratch/data/e2e_result.txt").read_text(encoding="utf-8").splitlines() if l.startswith(("PASS", "FAIL"))]
+N_FLOW, N_E2E = len(flow), len(e2e)
+OK_ALL = sum(ok for ok, _ in flow) + sum(l.startswith("PASS") for l in e2e)
+N_ALL = N_FLOW + N_E2E
+TESTS = f"{OK_ALL}/{N_ALL}"
+
 # =====================================================================
 # 1. Bìa
 s = new_slide()
 box(s, 0, 0, 13.333, 7.5, ACCENT_SOFT, radius=False)
 box(s, 0.9, 1.0, 0.18, 2.6, ACCENT, radius=False)
-text(s, 1.35, 0.95, 10, 0.4, "BÁO CÁO GIAI ĐOẠN 1  |  MÔN DỰ ÁN 1, LẬP TRÌNH WEBSITE", 13, True, ACCENT)
+text(s, 1.35, 0.95, 11, 0.4, "BÁO CÁO GIAI ĐOẠN 2  |  MÔN DỰ ÁN 1, LẬP TRÌNH WEBSITE", 13, True, ACCENT)
 text(s, 1.35, 1.5, 11, 1.2, "ZenTech", 66, True, INK)
-text(s, 1.35, 2.7, 11, 0.9, "Website bán gaming gear: chọn theo thông số, đặt hàng an toàn", 26, False, INK)
-text(s, 1.35, 4.3, 11, 0.4, "Nhóm 1 Dự án 1  |  Trưởng nhóm: Lê Thành Huy (PA00423)", 15, False, MUTED)
+text(s, 1.35, 2.7, 11, 0.9, "Cửa hàng công nghệ online: phía người mua và phía người bán", 26, False, INK)
+text(s, 1.35, 4.3, 11, 0.4, "Nhóm 1  |  Trưởng nhóm: Lê Thành Huy (PA00423)", 15, False, MUTED)
 text(s, 1.35, 4.8, 11, 0.4, "PHP thuần (MVC)  ·  MySQL  ·  Tailwind CSS  ·  JavaScript", 15, False, MUTED)
-text(s, 1.35, 6.5, 11, 0.4, "Hạn nộp Giai đoạn 1: 13/11/2026", 12, False, MUTED)
+text(s, 1.35, 6.5, 11, 0.4, "github.com/huyfls/zentech-du-an-1", 12, False, MUTED)
 
-# 2. Nội dung
+# 2. Thành viên
+s = new_slide("Nhóm 1 gồm 7 thành viên", "Giới thiệu")
+members = [("Lê Thành Huy", "PA00423", "Trưởng nhóm"), ("Nguyễn Văn Phong", "PA00535", ""), ("Vũ Thị Kim Oanh", "PA00447", ""),
+           ("Lê Thanh Sơn", "PA00501", ""), ("Lê Đình Đức", "PA00493", ""), ("Hoàng Bách Khoa", "PA00504", ""), ("Trịnh Đức Duy", "PA00451", "")]
+for i, (nm, code, role) in enumerate(members):
+    x, y = 0.6 + (i % 4) * 3.07, 1.95 + (i // 4) * 2.4
+    box(s, x, y, 2.9, 2.15, ACCENT_SOFT if i == 0 else CARD)
+    text(s, x + 0.2, y + 0.3, 2.5, 0.8, nm, 17, True, ACCENT if i == 0 else INK, anchor="top")
+    text(s, x + 0.2, y + 1.15, 2.5, 0.4, code, 13, False, MUTED, anchor="top")
+    if role: text(s, x + 0.2, y + 1.55, 2.5, 0.4, role, 13, True, ACCENT, anchor="top")
+
+# 3. Nội dung
 s = new_slide("Nội dung trình bày", "Mục lục")
-items = [("1", "Quyết định đề tài", "Vấn đề, giải pháp, mục tiêu"), ("2", "Khảo sát Google Form", "139 phản hồi và phân tích"),
-         ("3", "Thiết kế UI/UX", "Phong cách, luồng, màn hình"), ("4", "Thiết kế cơ sở dữ liệu", "26 bảng, đặt hàng an toàn"),
-         ("5", "Kiểm thử và kết quả", "117/117 ca đạt"), ("6", "Bàn giao", "Sản phẩm và hướng phát triển")]
+items = [("1", "ZenTech là gì", "Một cửa hàng online thu nhỏ"), ("2", "Vì sao chọn đề tài", "Khảo sát 139 người"),
+         ("3", "Giao diện", "Tối giản, dễ dùng"), ("4", "Cơ sở dữ liệu", "28 bảng, đặt hàng an toàn"),
+         ("5", "Demo trực tiếp", "Một đơn hàng từ đầu đến cuối"), ("6", "Kiểm thử và kết luận", f"{TESTS} bài kiểm tra đạt")]
 for i, (n_, t_, d_) in enumerate(items):
     x, y = 0.6 + (i % 3) * 4.1, 1.95 + (i // 3) * 2.45
     box(s, x, y, 3.85, 2.2)
@@ -199,179 +261,147 @@ for i, (n_, t_, d_) in enumerate(items):
     text(s, x + 0.25, y + 1.0, 3.35, 0.5, t_, 18, True, INK, anchor="top")
     text(s, x + 0.25, y + 1.5, 3.35, 0.5, d_, 13, False, MUTED, anchor="top")
 
-# 3. Tóm tắt điều hành
-s = new_slide("Tóm tắt điều hành: đủ 4 yêu cầu, sản phẩm chạy được", "Tổng quan")
-for i, (v, l) in enumerate([("139", "phản hồi khảo sát\n(yêu cầu tối thiểu 100)"), ("26", "bảng cơ sở dữ liệu,\n29 khóa ngoại"),
-                            ("330", "sản phẩm, hơn 570\nbiến thể, 1.800 ảnh"), ("117/117", "ca kiểm thử\ntự động đạt")]):
-    big(s, 0.6 + i * 3.05, 1.9, 2.85, v, l, h=2.2)
-card(s, 0.6, 4.4, 3.95, 2.3, "Đề tài", "ZenTech: gaming gear, chọn theo thông số, có trợ lý AI ZenBot", True)
-card(s, 4.7, 4.4, 3.95, 2.3, "Thiết kế", "Giao diện sáng, tối giản; bộ lọc nhiều lựa chọn; 19 màn hình", False)
-card(s, 8.8, 4.4, 3.95, 2.3, "Kỹ thuật", "MVC thuần, giao dịch khóa dòng, chống CSRF, mật khẩu bcrypt", False)
+# ===================== PHẦN 1 =====================
+part(1, "ZenTech là gì", "Một cửa hàng online thu nhỏ, có cả phía người mua lẫn phía người bán", "Lê Thành Huy")
 
-# 4. Đề tài
-s = new_slide("Đề tài: giúp người mua chọn gaming gear theo thông số", "Quyết định đề tài")
-card(s, 0.6, 1.95, 3.95, 4.7, "Vấn đề", "Khó biết thông số có hợp nhu cầu\n\nKhó so sánh phiên bản, màu sắc\n\nLo hàng không chính hãng", False)
-card(s, 4.7, 1.95, 3.95, 4.7, "Giải pháp", "Trang chi tiết ghi rõ thông số, giá và tồn kho theo từng biến thể\n\nBộ lọc nhiều lựa chọn\n\nTrợ lý ZenBot gợi ý theo ngân sách", True)
-card(s, 8.8, 1.95, 3.95, 4.7, "Đối tượng", "Học sinh, sinh viên, nhân viên văn phòng, người làm sáng tạo\n\n82,7% từ 18 đến 28 tuổi\n\nMua cho bản thân", False)
+s = new_slide("Một cửa hàng online có hai phía", "Phần 1  ·  ZenTech là gì")
+card(s, 0.6, 1.95, 5.95, 3.0, "Phía người mua", "Xem sản phẩm, chọn màu và phiên bản\nBỏ giỏ, đặt hàng, chọn cách thanh toán\nTheo dõi đơn, xác nhận đã nhận, đánh giá\nTrả hàng trong 7 ngày, hoàn tiền về ví", True, 20, 15)
+card(s, 6.8, 1.95, 5.95, 3.0, "Phía người bán", "Quản lý sản phẩm và tồn kho\nXử lý đơn theo từng bước, ghi giao thất bại\nDuyệt yêu cầu trả hàng, tạo mã giảm giá\nMỗi nhân viên chỉ làm phần việc của mình", False, 20, 15)
+for i, (v, l) in enumerate([("403", "sản phẩm đang bán"), ("1.255", "biến thể màu × phiên bản"), ("28", "bảng dữ liệu"), (TESTS, "bài kiểm tra tự động đạt")]):
+    big(s, 0.6 + i * 3.05, 5.2, 2.85, v, l, h=1.6, accent=i == 3)
 
-# 5. Mục tiêu
-s = new_slide("Bốn mục tiêu của dự án", "Quyết định đề tài")
-for i, (t_, b_) in enumerate([("Nghiệp vụ", "Kênh bán gear trực tuyến, giao diện sáng và gọn"), ("Trải nghiệm", "Chọn biến thể, xem giá và tồn kho ngay, không tải lại trang"),
-                              ("Kỹ thuật", "MVC thuần, CSDL 3NF + EAV, giao dịch ACID"), ("Bảo mật", "CSRF, cố định phiên, bcrypt, truy vấn có tham số")]):
-    card(s, 0.6 + (i % 2) * 6.2, 1.95 + (i // 2) * 2.45, 5.95, 2.2, t_, b_, i == 0, 18, 15)
+s = new_slide("Trang chủ ZenTech", "Phần 1  ·  ZenTech là gì")
+shot(s, "home.png", 0.6, 1.75, 12.15, 5.1)
 
-# 6. Khảo sát: số lớn
-s = new_slide("Khảo sát: 139 phản hồi, vượt yêu cầu 100", "Khảo sát Google Form")
-for i, (v, l) in enumerate([("139", "phản hồi hợp lệ"), ("82,7%", "mẫu từ 18 đến 28 tuổi"), ("40,3%", "là học sinh, sinh viên"), ("9", "biểu đồ phân tích")]):
-    big(s, 0.6 + i * 3.05, 1.95, 2.85, v, l, h=2.2)
-text(s, 0.6, 4.5, 12.1, 0.5, "Nội dung khảo sát", 16, True, INK, anchor="top")
-for i, t_ in enumerate(["Độ tuổi, nghề nghiệp", "Mục đích dùng gear", "Loại gear, ngân sách, kết nối", "Yếu tố quyết định, khó khăn khi mua", "Mức hứng thú với trợ lý AI"]):
-    box(s, 0.6 + i * 2.45, 5.1, 2.3, 1.2); text(s, 0.7 + i * 2.45, 5.15, 2.1, 1.1, t_, 12.5, False, INK, align="center")
+# ===================== PHẦN 2 =====================
+part(2, "Vì sao chọn đề tài", "Khảo sát Google Form trước khi làm", "người phụ trách khảo sát")
 
-# 7. Độ tuổi
-s = new_slide("Người mua chủ yếu từ 18 đến 22 tuổi (60,4%)", "Khảo sát: đối tượng")
-chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, 0.6, 1.8, 7.6, 5.0, lab("AGE"), pct("AGE"), colors=[ACCENT_MID, ACCENT, ACCENT_MID, ACCENT_MID], label_size=13)
-card(s, 8.6, 2.1, 4.15, 2.0, "18 đến 28 tuổi", "82,7% mẫu khảo sát", True)
-card(s, 8.6, 4.4, 4.15, 2.0, "Quyết định", "Giao diện hiện đại, sáng, dùng được tốt trên điện thoại", False)
+s = new_slide("Khảo sát: 139 phản hồi, vượt yêu cầu 100", "Phần 2  ·  Khảo sát")
+for i, (v, l) in enumerate([("139", "phản hồi hợp lệ"), ("60,4%", "từ 18 đến 22 tuổi"), ("59,7%", "ngân sách dưới 1 triệu"), ("67,6%", "hào hứng với trợ lý AI")]):
+    big(s, 0.6 + i * 3.05, 1.95, 2.85, v, l, h=2.0)
+text(s, 0.6, 4.25, 12.1, 0.4, "Khó khăn lớn nhất khi mua đồ công nghệ online (%)", 15, True, INK, anchor="top")
+short = ["Khó biết thông số có hợp không", "Khó so sánh phiên bản, màu", "Lo hàng không chính hãng", "Giá cao, ít ưu đãi", "Bảo hành, đổi trả"]
+chart(s, XL_CHART_TYPE.BAR_CLUSTERED, 0.6, 4.6, 12.15, 2.35, short, [26.6, 26.6, 25.2, 11.5, 10.1], colors=[ACCENT, ACCENT, ACCENT_MID, GRAY, GRAY], label_size=11)
 
-# 8. Nghề nghiệp
-s = new_slide("Hơn một nửa là học sinh, sinh viên và nhân viên IT", "Khảo sát: đối tượng")
-chart(s, XL_CHART_TYPE.BAR_CLUSTERED, 0.6, 1.8, 8.2, 5.0, lab("JOB"), pct("JOB"), colors=[ACCENT, ACCENT, ACCENT_MID, ACCENT_MID, ACCENT_MID, GRAY], label_size=12)
-big(s, 9.2, 2.1, 3.55, "64,0%", "là học sinh, sinh viên hoặc\nnhân viên văn phòng, IT", h=2.4)
-card(s, 9.2, 4.8, 3.55, 1.7, "Mục đích", "Chơi game 41,7%; vừa chơi vừa làm việc 25,9%", False, 15, 12)
+s = new_slide("Từ khảo sát đến quyết định thiết kế", "Phần 2  ·  Khảo sát")
+table(s, 0.6, 1.9, 12.15, [5.4, 6.75], [
+    ["Người mua nói gì", "Website làm gì"],
+    ["Khó biết thông số có hợp nhu cầu", "Trang sản phẩm ghi rõ thông số, có so sánh tối đa 3 sản phẩm"],
+    ["Khó so sánh phiên bản, màu sắc", "Bấm chọn màu và phiên bản, giá và ảnh đổi ngay"],
+    ["Ngân sách phần lớn dưới 1 triệu", "Bộ lọc khoảng giá có nút chọn nhanh"],
+    ["Lo hàng giả, lo đổi trả", "Trả hàng 7 ngày có ảnh minh chứng, hoàn tiền về ví"],
+    ["Muốn được tư vấn", "Trợ lý ZenBot gợi ý theo nhu cầu"]], row_h=0.78, size=14)
 
-# 9. Loại gear
-s = new_slide("Bàn phím được quan tâm nhất (43,2%), tiếp theo là chuột", "Khảo sát: nhu cầu")
-chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, 0.6, 1.8, 8.2, 5.0, lab("GEAR_FOCUS"), pct("GEAR_FOCUS"), colors=[ACCENT_MID, ACCENT, ACCENT_MID, GRAY, GRAY, GRAY], label_size=12)
-card(s, 9.2, 2.1, 3.55, 2.1, "Chuột và bàn phím", "73,4% quan tâm một trong hai loại", True)
-card(s, 9.2, 4.5, 3.55, 2.0, "Quyết định", "Danh mục chính: chuột, bàn phím, tai nghe, lót chuột", False)
+# ===================== PHẦN 3 =====================
+part(3, "Giao diện", "Tối giản, nền sáng, một màu nhấn xanh dương", "người phụ trách thiết kế")
 
-# 10. Ngân sách
-s = new_slide("Ngân sách phổ biến: dưới 1 triệu đồng (59,7%)", "Khảo sát: nhu cầu")
-chart(s, XL_CHART_TYPE.COLUMN_CLUSTERED, 0.6, 1.8, 7.6, 5.0, lab("BUDGET"), pct("BUDGET"), colors=[ACCENT_MID, ACCENT, ACCENT_MID, GRAY], label_size=12)
-big(s, 8.6, 2.1, 4.15, "43,9%", "chọn mức 500 nghìn đến 1 triệu đồng", h=2.2)
-card(s, 8.6, 4.6, 4.15, 1.9, "Quyết định", "Bộ lọc giá có nút chọn nhanh, giá hiển thị dạng \"Từ ...\"", False)
-
-# 11. Kết nối
-s = new_slide("Không dây 2.4GHz và có dây gần ngang nhau", "Khảo sát: nhu cầu")
-chart(s, XL_CHART_TYPE.PIE, 0.6, 1.7, 7.2, 5.2, lab("CONNECT"), pct("CONNECT"), colors=[ACCENT_MID, GRAY, LINE, ACCENT], label_size=12)
-card(s, 8.3, 2.1, 4.45, 2.0, "67,6% dùng không dây", "Gồm 2.4GHz, Bluetooth và đa chế độ", True)
-card(s, 8.3, 4.4, 4.45, 2.1, "Quyết định", "Biến thể có trường kết nối; lọc được theo loại không dây và có dây", False)
-
-# 12. Yếu tố quyết định và khó khăn
-s = new_slide("Thông số quyết định việc mua, và là điểm khó nhất", "Khảo sát: hành vi mua")
-fs = [("F_SPEC", "Thông số"), ("F_BRAND", "Thương hiệu"), ("F_DESIGN", "Kiểu dáng"), ("F_WARRANTY", "Bảo hành"), ("F_PRICE", "Giá bán")]
-text(s, 0.6, 1.75, 6, 0.4, "Yếu tố quyết định (% chấm 4 đến 5 sao)", 14, True, INK, anchor="top")
-chart(s, XL_CHART_TYPE.BAR_CLUSTERED, 0.6, 2.15, 6.0, 4.6, [n for _, n in fs], [STATS[k]["pct_4_5"] for k, _ in fs], colors=[ACCENT, ACCENT_MID, ACCENT_MID, ACCENT_MID, ACCENT_MID], label_size=12)
-text(s, 6.9, 1.75, 6, 0.4, "Khó khăn lớn nhất khi mua online (%)", 14, True, INK, anchor="top")
-short = ["Khó biết thông số", "Khó so sánh phiên bản", "Lo hàng giả", "Giá cao, ít ưu đãi", "Bảo hành, đổi trả"]
-vals = [26.6, 26.6, 25.2, 11.5, 10.1]
-chart(s, XL_CHART_TYPE.BAR_CLUSTERED, 6.9, 2.15, 5.85, 4.6, short, vals, colors=[ACCENT, ACCENT, ACCENT_MID, GRAY, GRAY], label_size=12)
-
-# 13. Khảo sát -> thiết kế
-s = new_slide("Từ khảo sát đến quyết định thiết kế", "Khảo sát: kết luận")
-table(s, 0.6, 1.9, 12.15, [5.2, 6.95], [
-    ["Phát hiện", "Quyết định thiết kế"],
-    ["Thông số quyết định (69,8% chấm 4 đến 5 sao)", "Bảng thông số rõ ràng ở trang chi tiết"],
-    ["Khó so sánh phiên bản, màu (26,6%)", "Bộ chọn màu và phiên bản, cập nhật giá, tồn kho tức thì"],
-    ["59,7% ngân sách tối đa 1 triệu đồng", "Bộ lọc khoảng giá có nút chọn nhanh"],
-    ["67,6% hào hứng với trợ lý AI", "Trợ lý ZenBot gợi ý theo ngân sách và nhu cầu"],
-    ["Lo hàng không chính hãng (25,2%)", "Nhấn mạnh bảo hành 12 tháng, đổi trả 7 ngày"]], row_h=0.78, size=14)
-
-# 14. UI/UX: phong cách
-s = new_slide("UI/UX: tối giản, sáng, một màu nhấn xanh dương", "Thiết kế UI/UX")
+s = new_slide("Một màu nhấn: chỗ nào bấm được là màu xanh", "Phần 3  ·  Giao diện")
 for i, (nm, hx, tx) in enumerate([("Nhấn", "0F5DE0", "FFFFFF"), ("Chữ chính", "1D1D1F", "FFFFFF"), ("Chữ phụ", "5F6368", "FFFFFF"), ("Nền thẻ", "F5F5F7", "1D1D1F"), ("Viền", "E1E3E8", "1D1D1F")]):
     x = 0.6 + i * 2.45
-    sh = box(s, x, 1.95, 2.25, 1.6, rgb(hx), LINE if hx in ("F5F5F7", "E1E3E8") else None)
-    text(s, x + 0.1, 2.35, 2.05, 0.4, nm, 14, True, rgb(tx)); text(s, x + 0.1, 2.8, 2.05, 0.4, "#" + hx, 12, False, rgb(tx))
-card(s, 0.6, 3.9, 3.95, 2.75, "Chữ", "Be Vietnam Pro, hỗ trợ tiếng Việt\n\nĐộ tương phản chữ đạt chuẩn đọc", False)
-card(s, 4.7, 3.9, 3.95, 2.75, "Thành phần", "Thẻ sản phẩm, bộ lọc cửa sổ, bộ chọn biến thể, tìm kiếm Ctrl K, thông báo", True)
-card(s, 8.8, 3.9, 3.95, 2.75, "Thiết bị", "Máy tính và điện thoại, không có thanh cuộn ngang", False)
+    box(s, x, 1.95, 2.25, 1.5, rgb(hx), LINE if hx in ("F5F5F7", "E1E3E8") else None)
+    text(s, x + 0.1, 2.3, 2.05, 0.4, nm, 14, True, rgb(tx)); text(s, x + 0.1, 2.75, 2.05, 0.4, "#" + hx, 12, False, rgb(tx))
+card(s, 0.6, 3.8, 3.95, 2.85, "Dễ đọc", "Phông Be Vietnam Pro hỗ trợ tiếng Việt, chữ lớn, độ tương phản đạt chuẩn", False)
+card(s, 4.7, 3.8, 3.95, 2.85, "Dễ dùng", "Tìm kiếm Ctrl K, bộ lọc nhiều lựa chọn, so sánh sản phẩm, danh sách yêu thích", True)
+card(s, 8.8, 3.8, 3.95, 2.85, "Mọi thiết bị", "Chạy tốt trên máy tính và điện thoại; có thanh mua nhanh trên điện thoại", False)
 
-# 15. Màn hình
-s = new_slide("19 màn hình cho khách hàng và quản trị", "Thiết kế UI/UX")
-card(s, 0.6, 1.95, 3.95, 4.7, "Khách hàng", "Trang chủ\nDanh sách và bộ lọc\nChi tiết sản phẩm\nThương hiệu, Về ZenTech\nGiỏ hàng, thanh toán", True)
-card(s, 4.7, 1.95, 3.95, 4.7, "Tài khoản", "Đăng nhập, đăng ký\nQuên và đặt lại mật khẩu\nThông tin, đổi mật khẩu\nSổ địa chỉ\nĐơn hàng của tôi", False)
-card(s, 8.8, 1.95, 3.95, 4.7, "Quản trị", "Tổng quan\nQuản lý sản phẩm\nQuản lý đơn hàng\nQuản lý mã giảm giá\nBản mẫu Figma đầy đủ", False)
+s = new_slide("Trang sản phẩm: chọn màu và dung lượng, giá đổi ngay", "Phần 3  ·  Giao diện")
+shot(s, "product.png", 0.6, 1.75, 8.3, 5.15)
+card(s, 9.15, 1.75, 3.6, 2.45, "Biến thể", "iPhone 18 Pro: 4 màu × 4 dung lượng. Mỗi tổ hợp có giá và tồn kho riêng", True, 16, 13)
+card(s, 9.15, 4.45, 3.6, 2.45, "Dữ liệu thật", "73 dòng máy Apple lấy từ CellphoneS, kèm ảnh gốc", False, 16, 13)
 
-# 16. Chức năng
-s = new_slide("Chức năng nổi bật đã chạy được", "Sản phẩm")
-feats = [("Bộ lọc nhiều lựa chọn", "Nhiều loại, nhiều hãng, khoảng giá cùng lúc"), ("Bộ chọn biến thể", "Màu, phiên bản, giá, tồn kho tức thì"),
-         ("Đặt hàng an toàn", "Giao dịch khóa dòng, không bán quá tồn kho"), ("Mã giảm giá", "Nút Áp dụng xem trước, hoàn lượt khi hủy"),
-         ("Đánh giá sản phẩm", "Chỉ khách đã nhận hàng, mỗi sản phẩm một lần"), ("Trợ lý ZenBot", "Gợi ý gear theo ngân sách và nhu cầu")]
+# ===================== PHẦN 4 =====================
+part(4, "Cơ sở dữ liệu", "Cuốn sổ cái của cửa hàng: 28 trang sổ nối với nhau", "người phụ trách database")
+
+s = new_slide("28 bảng, chia 7 nhóm", "Phần 4  ·  Cơ sở dữ liệu")
+table(s, 0.6, 1.9, 12.15, [3.6, 1.4, 7.15], [
+    ["Nhóm", "Số bảng", "Bảng chính"],
+    ["Tài khoản và phân quyền", "4", "roles, users, addresses, password_resets"],
+    ["Danh mục và thương hiệu", "2", "categories, brands"],
+    ["Sản phẩm, biến thể, thông số", "9", "products, product_variants, product_images, product_attributes..."],
+    ["Giỏ hàng và đơn hàng", "6", "carts, cart_items, orders, order_items, order_status_logs, order_coupons"],
+    ["Trả hàng, ví, khuyến mãi", "3", "order_returns, wallet_transactions, coupons"],
+    ["Đánh giá và trợ lý AI", "4", "reviews, review_images, ai_conversations, ai_messages"]], row_h=0.68, size=14)
+
+s = new_slide("Đặt hàng: làm hết hoặc không làm gì", "Phần 4  ·  Cơ sở dữ liệu")
+flow_steps(s, 2.0, ["Bắt đầu", "Giữ chỗ hàng trong kho", "Kiểm tra kho, mã giảm giá", "Tạo đơn, trừ kho", "Ghi lịch sử", "Hoàn tất"], size=12)
+card(s, 0.6, 3.75, 5.95, 2.9, "Hai người mua chiếc cuối cùng", "Người đến trước giữ chỗ hàng, người sau phải chờ và được báo hết hàng. Không bao giờ bán âm kho.", True, 18, 15)
+card(s, 6.8, 3.75, 5.95, 2.9, "Lỗi ở bất kỳ bước nào", "Mọi thay đổi được hoàn tác, như chưa có gì xảy ra. Không có chuyện trừ kho mà không có đơn.", False, 18, 15)
+
+# ===================== PHẦN 5 =====================
+part(5, "Demo trực tiếp", "Theo một đơn hàng từ lúc đặt đến lúc nhận", "Lê Thành Huy (nói)  ·  1 bạn bấm máy")
+
+s = new_slide("Ba tài khoản dùng trong demo", "Phần 5  ·  Demo")
+table(s, 0.6, 1.9, 12.15, [3.0, 4.1, 5.05], [
+    ["Ai", "Đăng nhập", "Làm gì trong demo"],
+    ["Khách hàng", "nguyenvanan@gmail.com", "Chọn iPhone, đặt hàng, bấm Đã nhận hàng, xem form trả hàng"],
+    ["Nhân viên bán hàng", "donhang@zentech.vn", "Xác nhận, đóng gói, giao vận chuyển, ghi giao thất bại"],
+    ["Quản lý sản phẩm", "sanpham@zentech.vn", "Thử vào trang đơn hàng và bị chặn; tạo mã giảm giá theo danh mục"],
+    ["Quản trị viên", "thanhhuyfls@gmail.com", "Xem tổng quan, lọc doanh thu theo thời gian"]], row_h=0.9, size=14)
+
+s = new_slide("Đơn hàng chỉ đi một chiều", "Phần 5  ·  Demo")
+flow_steps(s, 1.95, ["Chờ xác nhận", "Đã xác nhận", "Đang đóng gói", "Giao vận chuyển", "Shipper giao", "Khách đã nhận", "Hoàn thành"], size=11, h=1.1)
+card(s, 0.6, 3.5, 3.95, 3.15, "Khách tự xác nhận", "Cửa hàng không được tự bấm \"đã giao\". Khách bấm \"Đã nhận hàng\" mới tính là giao xong.", True, 16, 13)
+card(s, 4.7, 3.5, 3.95, 3.15, "Giao thất bại 3 lần", "Mỗi lần giao không được ghi 1/3, 2/3. Lần thứ 3 đơn tự hủy, hàng về kho, tiền trả trước hoàn về ví.", False, 16, 13)
+card(s, 8.8, 3.5, 3.95, 3.15, "Không hủy khi đã gửi", "Đơn đã giao cho đơn vị vận chuyển thì cả khách và cửa hàng đều không hủy được.", False, 16, 13)
+
+s = new_slide("Khách theo dõi đơn từng bước", "Phần 5  ·  Demo")
+shot(s, "customer_order.png", 0.6, 1.75, 8.3, 5.15, 0.07, 0.55, 0.2)
+card(s, 9.15, 1.75, 3.6, 2.45, "Thanh tiến trình", "7 bước, khách biết đơn đang ở đâu", True, 16, 13)
+card(s, 9.15, 4.45, 3.6, 2.45, "Trả hàng 7 ngày", "Chọn lý do, mô tả, ảnh minh chứng; hoàn về ví hoặc ngân hàng", False, 16, 13)
+
+s = new_slide("Mỗi nhân viên chỉ làm việc của mình", "Phần 5  ·  Demo")
+table(s, 0.6, 1.9, 6.6, [2.4, 4.2], [
+    ["Vai trò", "Được vào"],
+    ["Quản trị viên", "Tất cả"],
+    ["Nhân viên bán hàng", "Tổng quan, Đơn hàng, Hoàn hàng"],
+    ["Quản lý sản phẩm", "Tổng quan, Sản phẩm, Mã giảm giá"]], row_h=0.8, size=14)
+text(s, 0.6, 5.3, 6.6, 1.3, "Giống cửa hàng thật: thu ngân không vào được kho, thủ kho không mở được két. Vào sai chỗ sẽ bị chặn, kể cả gõ thẳng đường link.", 14, False, MUTED, anchor="top")
+shot(s, "denied.png", 7.5, 1.9, 5.25, 4.75, 0.27, 0.46, 0.3)
+
+s = new_slide("Những chức năng khác", "Phần 5  ·  Demo")
+feats = [("Giỏ hàng theo tài khoản", "Đăng nhập máy khác vẫn thấy cùng giỏ"), ("Giới hạn và chống spam", "Tối đa 10 cái mỗi sản phẩm, 20 lần thêm giỏ mỗi phút"),
+         ("3 cách thanh toán", "Tiền mặt khi nhận, online (giả lập), ví ZenTech"), ("Mã giảm giá linh hoạt", "Cho cả cửa hàng, một danh mục hoặc một sản phẩm"),
+         ("Kiểm tra email tức thì", "Báo ngay khi gõ email sai hoặc đã có tài khoản"), ("Bộ lọc tổng quan", "Doanh thu, đơn hủy, trả hàng theo khoảng thời gian")]
 for i, (t_, b_) in enumerate(feats):
     card(s, 0.6 + (i % 3) * 4.1, 1.95 + (i // 3) * 2.45, 3.95, 2.2, t_, b_, i in (0, 3), 16, 13)
 
-# 17. CSDL: số lớn
-s = new_slide("Cơ sở dữ liệu: 26 bảng, chuẩn 3NF, thông số theo EAV", "Thiết kế cơ sở dữ liệu")
-for i, (v, l) in enumerate([("26", "bảng"), ("29", "khóa ngoại"), ("330", "sản phẩm"), ("571", "biến thể"), ("1.848", "hình ảnh")]):
-    big(s, 0.6 + i * 2.45, 1.95, 2.25, v, l, h=1.9)
-card(s, 0.6, 4.2, 5.95, 2.45, "Mô hình EAV", "Thông số kỹ thuật lưu theo thuộc tính nên thêm loại gear mới không cần sửa bảng", True)
-card(s, 6.8, 4.2, 5.95, 2.45, "Dữ liệu mẫu", "Lấy từ trang công khai của CellphoneS, 34 thương hiệu, ảnh lưu trên máy chủ", False)
+s = new_slide("Trang tổng quan của quản trị viên", "Phần 5  ·  Demo")
+shot(s, "dashboard.png", 0.6, 1.75, 12.15, 5.15)
 
-# 18. Nhóm bảng
-s = new_slide("Bảy nhóm bảng của cơ sở dữ liệu", "Thiết kế cơ sở dữ liệu")
-table(s, 0.6, 1.9, 12.15, [3.2, 2.0, 6.95], [
-    ["Nhóm", "Số bảng", "Bảng chính"],
-    ["Tài khoản và phân quyền", "3", "roles, users, addresses"],
-    ["Danh mục và thương hiệu", "2", "categories, brands"],
-    ["Sản phẩm, biến thể, thông số", "9", "products, product_variants, product_attributes, variant_options..."],
-    ["Giỏ hàng và đơn hàng", "6", "carts, orders, order_items, order_status_logs, order_coupons"],
-    ["Đánh giá", "2", "reviews, review_images"],
-    ["Trợ lý AI, khuyến mãi, bảo mật", "4", "ai_conversations, ai_messages, coupons, password_resets"]], row_h=0.66, size=14)
+# ===================== PHẦN 6 =====================
+part(6, "Kiểm thử và kết luận", "Robot tự đăng ký, mua hàng, trả hàng... rồi kiểm tra kết quả", "người phụ trách kiểm thử")
 
-# 19. Đặt hàng an toàn
-s = new_slide("Đặt hàng trong một giao dịch: lỗi ở bước nào cũng hoàn tác", "Thiết kế cơ sở dữ liệu")
-steps = ["BEGIN", "Khóa dòng tồn kho\nFOR UPDATE", "Kiểm tra kho,\nmã giảm giá", "Tạo đơn,\ndòng hàng", "Trừ kho,\nghi log", "COMMIT"]
-for i, t_ in enumerate(steps):
-    x = 0.6 + i * 2.05
-    sh = s.shapes.add_shape(MSO_SHAPE.CHEVRON if 0 < i < 5 else MSO_SHAPE.PENTAGON, Inches(x), Inches(2.4), Inches(2.0), Inches(1.5))
-    sh.fill.solid(); sh.fill.fore_color.rgb = ACCENT if i in (0, 5) else ACCENT_SOFT; sh.line.fill.background(); sh.shadow.inherit = False
-    text(s, x + 0.35, 2.55, 1.45, 1.2, t_, 12, True, rgb("FFFFFF") if i in (0, 5) else INK, align="center")
-card(s, 0.6, 4.4, 5.95, 2.25, "Chống bán quá số lượng", "Hai người đặt cùng lúc: dòng tồn kho bị khóa, người sau phải chờ", True)
-card(s, 6.8, 4.4, 5.95, 2.25, "Hoàn kho khi hủy", "Hủy hoặc trả hàng: cộng lại kho và trả lượt dùng mã giảm giá", False)
-
-# 20. Kiểm thử
-flow_areas = Counter(m.group(1) for l in (ROOT / "scratch/data/flow_result.txt").read_text(encoding="utf-8").splitlines()
-                     if (m := re.match(r"PASS \[(.+?)\]", l)))
-top = flow_areas.most_common(7)
-s = new_slide("Kiểm thử tự động: 117 trên 117 ca đạt", "Kiểm thử")
-for i, (v, l) in enumerate([("117", "tổng số ca"), ("57", "ca kiểm tra trang,\nbảo mật, quản trị"), ("60", "ca luồng nghiệp vụ")]):
+areas = Counter(a for ok, a in flow).most_common(6)
+s = new_slide(f"Kiểm thử tự động: {OK_ALL} trên {N_ALL} bài đạt", "Phần 6  ·  Kiểm thử")
+for i, (v, l) in enumerate([(TESTS, "tổng số bài đạt"), (str(N_E2E), "bài kiểm tra trang, bảo mật,\nđơn hàng, phân quyền"), (str(N_FLOW), "bài kiểm tra luồng nghiệp vụ")]):
     big(s, 0.6, 1.9 + i * 1.65, 3.4, v, l, h=1.5, accent=i == 0)
-text(s, 4.4, 1.8, 8.3, 0.4, "Ca luồng nghiệp vụ theo nhóm chức năng", 14, True, INK, anchor="top")
-chart(s, XL_CHART_TYPE.BAR_CLUSTERED, 4.4, 2.2, 8.35, 4.55, [a for a, _ in top], [n for _, n in top], fmt="0", label_size=12)
+text(s, 4.4, 1.8, 8.3, 0.4, "Bài kiểm tra luồng nghiệp vụ theo nhóm chức năng", 14, True, INK, anchor="top")
+chart(s, XL_CHART_TYPE.BAR_CLUSTERED, 4.4, 2.2, 8.35, 4.55, [a for a, _ in areas], [n for _, n in areas], fmt="0", label_size=12)
 
-# 21. Bảo mật
-s = new_slide("Bảo mật cơ bản được kiểm thử, không chỉ khai báo", "Kiểm thử")
-sec = [("Chống CSRF", "Mọi biểu mẫu và yêu cầu AJAX đều có mã xác thực"), ("Cố định phiên", "Đổi mã phiên khi đăng nhập, đăng xuất, đổi mật khẩu"),
-       ("Mật khẩu", "Băm bcrypt, token đặt lại chỉ lưu dạng băm, dùng một lần"), ("Truy vấn", "Câu lệnh có tham số (PDO), lọc dữ liệu đầu vào"),
-       ("Giới hạn", "Khóa đăng nhập sai 5 lần, giới hạn lượt gọi ZenBot"), ("Phân quyền", "Khách không vào được khu quản trị")]
+s = new_slide("Bảo mật được kiểm thử, không chỉ khai báo", "Phần 6  ·  Kiểm thử")
+sec = [("Mật khẩu", "Chỉ lưu \"dấu vân tay\" (bcrypt), không lưu mật khẩu thật"), ("Chống phá dữ liệu", "Tách lệnh và dữ liệu khi truy vấn (chống SQL injection)"),
+       ("Chống bấm hộ", "Mã bí mật đi kèm mọi biểu mẫu (chống CSRF)"), ("Đăng nhập sai", "Sai 5 lần khóa 15 phút; báo lỗi chung chung"),
+       ("Tự đăng xuất", "Khách sau 2 giờ, quản trị sau 30 phút không thao tác"), ("Phân quyền", "Mỗi vai trò chỉ vào được khu vực của mình")]
 for i, (t_, b_) in enumerate(sec):
     card(s, 0.6 + (i % 3) * 4.1, 1.95 + (i // 3) * 2.45, 3.95, 2.2, t_, b_, False, 16, 13)
 
-# 22. Kết luận
-s = new_slide("Kết luận: hoàn thành đủ 4 yêu cầu Giai đoạn 1", "Kết luận")
-table(s, 0.6, 1.9, 12.15, [4.2, 5.2, 2.75], [
-    ["Yêu cầu của thầy", "Kết quả", "Trạng thái"],
-    ["Quyết định đề tài", "ZenTech: website bán gaming gear", "Xong"],
-    ["Google Form, ít nhất 100 phản hồi, có phân tích", "139 phản hồi, 9 biểu đồ, báo cáo phân tích", "Xong"],
-    ["Thiết kế UI/UX", "Đặc tả, bản mẫu HTML, Figma, 19 màn hình", "Xong"],
-    ["Thiết kế database", "26 bảng, ERD, từ điển dữ liệu, file SQL", "Xong"]], row_h=0.85, size=15)
+s = new_slide("Những gì chưa làm (nói thật)", "Phần 6  ·  Kết luận")
+for i, (t_, b_) in enumerate([("Thanh toán online", "Mới là giả lập, chưa nối cổng VNPay, MoMo thật"), ("Email thông báo", "Chưa gửi email xác nhận đơn và quên mật khẩu thật"),
+                              ("Tồn kho hàng Apple", "Là số mặc định, vì CellphoneS không công khai tồn kho"), ("Đơn khách quên xác nhận", "Chưa tự chuyển trạng thái khi khách không bấm \"Đã nhận hàng\"")]):
+    card(s, 0.6 + (i % 2) * 6.2, 1.95 + (i // 2) * 2.45, 5.95, 2.2, t_, b_, False, 18, 15)
 
-# 23. Hướng phát triển
-s = new_slide("Hướng phát triển tiếp theo", "Kết luận")
-for i, (t_, b_) in enumerate([("Gửi email thật", "Nối SMTP cho quên mật khẩu và xác nhận đơn"), ("Thanh toán trực tuyến", "Cổng VNPay, MoMo thay cho COD và chuyển khoản"),
-                              ("Kiểm duyệt đánh giá", "Trang admin duyệt và trả lời đánh giá"), ("Hiệu năng", "Bộ nhớ đệm, phân trang theo con trỏ cho 330 sản phẩm trở lên")]):
+s = new_slide("Hướng phát triển tiếp theo", "Phần 6  ·  Kết luận")
+for i, (t_, b_) in enumerate([("Thanh toán thật", "Nối cổng VNPay, MoMo"), ("Email theo dõi đơn", "Gửi email mỗi khi đơn đổi trạng thái"),
+                              ("Thống kê nâng cao", "Biểu đồ doanh thu theo tháng, sản phẩm bán chạy"), ("Ứng dụng điện thoại", "Dùng chung cơ sở dữ liệu hiện tại")]):
     card(s, 0.6 + (i % 2) * 6.2, 1.95 + (i // 2) * 2.45, 5.95, 2.2, t_, b_, i == 0, 18, 15)
 
-# 24. Bàn giao
-s = new_slide("Bàn giao và cảm ơn", "Bàn giao")
-table(s, 0.6, 1.9, 12.15, [3.2, 8.95], [
+s = new_slide("Bàn giao và cảm ơn", "Kết luận")
+table(s, 0.6, 1.9, 12.15, [3.6, 8.55], [
     ["Sản phẩm", "Vị trí"],
     ["Mã nguồn", "github.com/huyfls/zentech-du-an-1"],
-    ["Thiết kế giao diện", "Figma: ZenTech Gaming Gear Web Design"],
-    ["Báo cáo Word, file SQL", "Thư mục NOP_BAI_GIAI_DOAN_1"],
-    ["Dữ liệu khảo sát", "zentech_survey_139.xlsx và bộ mã câu hỏi"]], row_h=0.68, size=14)
+    ["Báo cáo, kiểm thử, hướng dẫn", "Thư mục NOP_BAI_GIAI_DOAN_2"],
+    ["Cơ sở dữ liệu", "NOP_BAI_GIAI_DOAN_2/2_Database/zentech_full_dump.sql"],
+    ["Chạy trên Windows", "windows\\1_cai_dat.bat rồi windows\\2_chay_web.bat"]], row_h=0.68, size=14)
 text(s, 0.6, 5.55, 12.15, 0.9, "Xin cảm ơn thầy và các bạn đã lắng nghe", 28, True, ACCENT, align="center")
 text(s, 0.6, 6.55, 12.15, 0.35, "Câu hỏi và thảo luận", 14, False, MUTED, align="center")
 
