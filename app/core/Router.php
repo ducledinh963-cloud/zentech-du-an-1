@@ -193,6 +193,18 @@ class Router {
                     $this->redirectTo('/auth/login');
                     return;
                 }
+                // Mỗi vai trò quản trị chỉ vào được khu vực của mình (đọc vai trò mới nhất từ DB)
+                $st = Database::getInstance()->prepare('SELECT r.name FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ? AND u.is_active = 1');
+                $st->execute([(int) ($_SESSION['user_id'] ?? 0)]);
+                Acl::apply($st->fetchColumn() ?: null);
+                if ($_SESSION['user_role'] !== 'admin') {
+                    $this->redirectTo('/auth/login');
+                    return;
+                }
+                if (!Acl::can(Acl::areaOf($uri))) {
+                    $this->renderError(403, 'Tài khoản ' . Acl::label() . ' không có quyền vào mục này.');
+                    return;
+                }
             }
 
             // --- CSRF: mọi request ghi dữ liệu đều phải có token hợp lệ ---

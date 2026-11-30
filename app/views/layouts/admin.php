@@ -56,6 +56,7 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
 
         <!-- Navigation Menu -->
         <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+            <?php if (Acl::can('dashboard')): ?>
             <a href="/admin" 
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPath === '/admin' ? 'bg-accent-500/10 text-accent-400 border border-accent-500/30' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60' ?>">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -63,7 +64,9 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
                 </svg>
                 <span>Tổng quan</span>
             </a>
+            <?php endif; ?>
 
+            <?php if (Acl::can('products')): ?>
             <a href="/admin/products" 
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition <?= str_starts_with($currentPath, '/admin/products') ? 'bg-accent-500/10 text-accent-400 border border-accent-500/30' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60' ?>">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -71,7 +74,9 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
                 </svg>
                 <span>Quản lý sản phẩm</span>
             </a>
+            <?php endif; ?>
 
+            <?php if (Acl::can('orders')): ?>
             <a href="/admin/orders" 
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition <?= str_starts_with($currentPath, '/admin/orders') ? 'bg-accent-500/10 text-accent-400 border border-accent-500/30' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60' ?>">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -79,15 +84,19 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
                 </svg>
                 <span>Quản lý đơn hàng</span>
             </a>
+            <?php endif; ?>
 
-<?php $returnCount = (int) Database::getInstance()->query("SELECT COUNT(*) FROM order_returns WHERE status = 'pending'")->fetchColumn(); ?>
+<?php if (Acl::can('returns')): ?>
+            <?php $returnCount = (int) Database::getInstance()->query("SELECT COUNT(*) FROM order_returns WHERE status = 'pending'")->fetchColumn(); ?>
             <a href="/admin/returns" 
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition <?= str_starts_with($currentPath, '/admin/returns') ? 'bg-accent-500/10 text-accent-400 border border-accent-500/30' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60' ?>">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
                 <span>Hoàn hàng</span>
                 <?php if ($returnCount): ?><span class="ml-auto px-1.5 rounded-full bg-amber-500 text-black text-[11px] font-bold"><?= $returnCount ?></span><?php endif; ?>
             </a>
+            <?php endif; ?>
 
+            <?php if (Acl::can('coupons')): ?>
             <a href="/admin/coupons" 
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition <?= str_starts_with($currentPath, '/admin/coupons') ? 'bg-accent-500/10 text-accent-400 border border-accent-500/30' : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60' ?>">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -95,6 +104,7 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
                 </svg>
                 <span>Mã giảm giá</span>
             </a>
+            <?php endif; ?>
 
             <div class="pt-4 pb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
                 Hệ thống
@@ -117,7 +127,8 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
                 </div>
                 <div class="text-left overflow-hidden">
                     <div class="text-xs font-bold text-white truncate max-w-[100px]"><?= htmlspecialchars($_SESSION['user_name'] ?? 'Admin') ?></div>
-                    <div class="text-[11px] text-accent-400 font-mono">Quản trị viên</div>
+                    <div class="text-[11px] text-accent-400 font-mono">
+                    <?= e(Acl::label()) ?></div>
                 </div>
             </div>
             <form action="/auth/logout" method="POST"><?= Csrf::field() ?><button type="submit" title="Đăng xuất" aria-label="Đăng xuất" class="text-zinc-400 hover:text-red-400 p-1.5 rounded-lg hover:bg-zinc-800 transition">

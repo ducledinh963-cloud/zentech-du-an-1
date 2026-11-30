@@ -78,7 +78,7 @@ class AuthController extends BaseController
         $_SESSION['user_id']    = (int) $user['id'];
         $_SESSION['user_name']  = $user['full_name'];
         $_SESSION['user_email'] = $user['email'];
-        $_SESSION['user_role']  = ($user['role_id'] == 1 || ($user['role_name'] ?? '') === 'admin') ? 'admin' : 'customer';
+        Acl::apply($user['role_name'] ?? null);
 
         $this->setFlash('success', 'Chào mừng ' . $user['full_name'] . ' đã trở lại!');
 

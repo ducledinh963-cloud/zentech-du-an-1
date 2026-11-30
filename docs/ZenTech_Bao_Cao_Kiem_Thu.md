@@ -1,8 +1,8 @@
 # Báo Cáo Kiểm Thử Hệ Thống ZenTech
 
-> **Ngày kiểm thử:** 26/11/2026  
+> **Ngày kiểm thử:** 30/11/2026  
 > **Môi trường:** PHP 8.2 (máy chủ tích hợp), MariaDB (XAMPP), Chrome; chạy tại `localhost:8001`  
-> **Kết quả tự động:** 176 trên 176 ca đạt
+> **Kết quả tự động:** 188 trên 188 ca đạt
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Chỉ số | Kết quả |
 |---|---|
-| Ca kiểm thử tự động: kiểm tra trang, bảo mật, đơn hàng, quản trị | 76 / 76 đạt |
+| Ca kiểm thử tự động: kiểm tra trang, bảo mật, đơn hàng, quản trị | 88 / 88 đạt |
 | Ca kiểm thử tự động: luồng nghiệp vụ (đăng ký, đặt hàng, lọc, admin) | 100 / 100 đạt |
 | Kiểm thử logic JavaScript: bộ chọn biến thể (Node, `scratch/variant_picker_test.js`) | Đạt |
 | Kiểm thử thủ công trên trình duyệt | Máy tính (khoảng 800px) và điện thoại giả lập (375px); không có thanh cuộn ngang |
@@ -26,7 +26,7 @@
 | Hình ảnh sản phẩm | 2709 |
 | Thông số kỹ thuật (EAV) | 1834 |
 | Thương hiệu | 34 |
-| Người dùng | 4 |
+| Người dùng | 5 |
 | Đơn hàng | 8 |
 
 Dữ liệu sản phẩm lấy từ các trang công khai của CellphoneS làm dữ liệu mẫu. Tồn kho, lượt bán và lượt xem là số giả lập.
@@ -35,7 +35,7 @@ Dữ liệu sản phẩm lấy từ các trang công khai của CellphoneS làm 
 
 ## 2. Kết quả kiểm thử tự động
 
-### 2.1 Trang, bảo mật, đơn hàng, quản trị (76 ca)
+### 2.1 Trang, bảo mật, đơn hàng, quản trị (88 ca)
 
 | Mã | Nội dung kiểm tra | Kết quả |
 |---|---|---|
@@ -85,8 +85,8 @@ Dữ liệu sản phẩm lấy từ các trang công khai của CellphoneS làm 
 | E44 | không có cảnh báo PHP tại /admin/products | Đạt |
 | E45 | Truy cập /admin/orders trả về 200 | Đạt |
 | E46 | không có cảnh báo PHP tại /admin/orders | Đạt |
-| E47 | Truy cập /admin/orders/detail/157 trả về 200 | Đạt |
-| E48 | không có cảnh báo PHP tại /admin/orders/detail/157 | Đạt |
+| E47 | Truy cập /admin/orders/detail/174 trả về 200 | Đạt |
+| E48 | không có cảnh báo PHP tại /admin/orders/detail/174 | Đạt |
 | E49 | Truy cập /admin/products/create trả về 200 | Đạt |
 | E50 | không có cảnh báo PHP tại /admin/products/create | Đạt |
 | E51 | Trang đơn hàng admin không có cảnh báo PHP | Đạt |
@@ -99,22 +99,34 @@ Dữ liệu sản phẩm lấy từ các trang công khai của CellphoneS làm 
 | E58 | Ghi nhận giao thất bại lần 1, đơn vẫn đang giao | Đạt |
 | E59 | Khách không hủy được đơn đã giao cho vận chuyển | Đạt |
 | E60 | Khách bấm Đã nhận hàng: đơn sang đã nhận, COD tính đã thanh toán | Đạt |
-| E61 | Còn hạn trả hàng thì admin chưa hoàn thành được | Đạt |
-| E62 | Trả hàng mô tả quá ngắn bị từ chối | Đạt |
-| E63 | Ảnh minh chứng không phải ảnh thật bị từ chối | Đạt |
-| E64 | Gửi yêu cầu trả hàng có ảnh minh chứng | Đạt |
-| E65 | Tab Hoàn hàng của admin hiện yêu cầu | Đạt |
-| E66 | Duyệt trả hàng: đơn đã trả, hàng về kho | Đạt |
-| E67 | Duyệt trả hàng: tiền hoàn vào ví ZenTech | Đạt |
-| E68 | Thanh toán bằng ví: đơn đã thanh toán, ví bị trừ | Đạt |
-| E69 | Giao thất bại 3 lần: đơn hủy, hàng về kho, tiền về ví | Đạt |
-| E70 | Thêm 12 cái bị giới hạn còn 10 | Đạt |
-| E71 | Trình duyệt thứ hai đăng nhập cùng tài khoản thấy cùng giỏ | Đạt |
-| E72 | Mã của danh mục khác bị từ chối | Đạt |
-| E73 | Mã đúng danh mục được áp dụng | Đạt |
-| E74 | Bộ lọc dashboard chạy, không cảnh báo PHP | Đạt |
-| E75 | Bộ lọc dashboard bỏ qua ngày sai | Đạt |
-| E76 | Khách hàng không vào được khu quản trị | Đạt |
+| E61 | Đơn đã nhận hàng cho phép khách đánh giá sản phẩm | Đạt |
+| E62 | Còn hạn trả hàng thì admin chưa hoàn thành được | Đạt |
+| E63 | Trả hàng mô tả quá ngắn bị từ chối | Đạt |
+| E64 | Ảnh minh chứng không phải ảnh thật bị từ chối | Đạt |
+| E65 | Gửi yêu cầu trả hàng có ảnh minh chứng | Đạt |
+| E66 | Tab Hoàn hàng của admin hiện yêu cầu | Đạt |
+| E67 | Duyệt trả hàng: đơn đã trả, hàng về kho | Đạt |
+| E68 | Duyệt trả hàng: tiền hoàn vào ví ZenTech | Đạt |
+| E69 | Thanh toán bằng ví: đơn đã thanh toán, ví bị trừ | Đạt |
+| E70 | Giao thất bại 3 lần: đơn hủy, hàng về kho, tiền về ví | Đạt |
+| E71 | Thêm 12 cái bị giới hạn còn 10 | Đạt |
+| E72 | Trình duyệt thứ hai đăng nhập cùng tài khoản thấy cùng giỏ | Đạt |
+| E73 | Mã của danh mục khác bị từ chối | Đạt |
+| E74 | Mã đúng danh mục được áp dụng | Đạt |
+| E75 | Bộ lọc dashboard chạy, không cảnh báo PHP | Đạt |
+| E76 | Bộ lọc dashboard bỏ qua ngày sai | Đạt |
+| E77 | Kiểm tra email: báo email đã được dùng | Đạt |
+| E78 | Kiểm tra email: báo sai định dạng | Đạt |
+| E79 | Thanh toán điền sẵn địa chỉ mặc định | Đạt |
+| E80 | Mã của sản phẩm khác bị từ chối | Đạt |
+| E81 | Mã đúng sản phẩm được giảm 50.000đ | Đạt |
+| E82 | Chống spam: lần thêm giỏ thứ 21 trong 1 phút bị chặn (429) | Đạt |
+| E83 | Nhân viên bán hàng chỉ vào đúng khu vực được phân | Đạt |
+| E84 | Thanh menu của Nhân viên bán hàng chỉ hiện mục được phép | Đạt |
+| E85 | Quản lý sản phẩm chỉ vào đúng khu vực được phân | Đạt |
+| E86 | Thanh menu của Quản lý sản phẩm chỉ hiện mục được phép | Đạt |
+| E87 | Quản lý sản phẩm không gửi được thao tác đơn hàng (403) | Đạt |
+| E88 | Khách hàng không vào được khu quản trị | Đạt |
 
 ### 2.2 Luồng nghiệp vụ (100 ca)
 

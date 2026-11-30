@@ -13,9 +13,13 @@ abstract class BaseController
 
         // Quyền đăng nhập chỉ kiểm tra lúc đăng nhập, nên admin khóa hoặc xóa tài khoản thì phải chặn cả phiên đang mở
         if (isset($_SESSION['user_id'])) {
-            $st = $this->pdo->prepare('SELECT is_active FROM users WHERE id = ?');
+            $st = $this->pdo->prepare('SELECT u.is_active, r.name AS role FROM users u LEFT JOIN roles r ON r.id = u.role_id WHERE u.id = ?');
             $st->execute([(int) $_SESSION['user_id']]);
-            if ((int) $st->fetchColumn() !== 1) {
+            $me = $st->fetch();
+            if ($me && (int) $me['is_active'] === 1) {
+                Acl::apply($me['role']); // admin đổi vai trò thì phiên đang mở nhận quyền mới ngay
+            }
+            if (!$me || (int) $me['is_active'] !== 1) {
                 session_unset();
                 session_regenerate_id(true);
                 $_SESSION['flash'] = ['error' => 'Tài khoản của bạn đã bị khóa hoặc không còn tồn tại. Vui lòng liên hệ quản trị viên.'];

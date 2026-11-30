@@ -101,6 +101,8 @@ ctok=token(c,f"/orders/{oid2}")
 s,_,_=req(c,"POST",f"/orders/cancel/{oid2}",{"csrf_token":ctok}); check("Khách không hủy được đơn đã giao cho vận chuyển",sql(f"select status from orders where id={oid2}")=="shipping")
 s,_,_=req(c,"POST",f"/orders/received/{oid2}",{"csrf_token":ctok})
 check("Khách bấm Đã nhận hàng: đơn sang đã nhận, COD tính đã thanh toán",sql(f"select concat(status,'/',payment_status) from orders where id={oid2}")=="delivered/paid")
+uid_r=sql(f"select id from users where email='{email}'"); pid_r=sql(f"select product_id from product_variants where id={vid}")
+check("Đơn đã nhận hàng cho phép khách đánh giá sản phẩm",subprocess.run(["/Applications/XAMPP/xamppfiles/bin/php","-r",f"require 'config/database.php'; require 'app/core/BaseModel.php'; require 'app/models/ProductModel.php'; echo (new ProductModel(Database::getInstance()))->reviewEligibility({uid_r},{pid_r})[0];"],capture_output=True,text=True).stdout.strip() in("ok","done"))
 req(a,"POST",f"/admin/orders/update/{oid2}",{"csrf_token":tok,"status":"completed"})
 check("Còn hạn trả hàng thì admin chưa hoàn thành được",sql(f"select status from orders where id={oid2}")=="delivered")
 # trả hàng: multipart có ảnh minh chứng
@@ -157,6 +159,33 @@ s,b,_=req(c,"POST","/coupon/preview",{"coupon_code":f"E2EOK{ts}"},H); check("Mã
 sql(f"delete from coupons where code in ('E2ECAT{ts}','E2EOK{ts}')")
 s,b,_=req(a,"GET","/admin?range=7d&status=pending"); check("Bộ lọc dashboard chạy, không cảnh báo PHP",s==200 and "Bộ lọc" not in b[:0] and not re.search(r"(Warning|Fatal error|Notice|Deprecated)</b>",b),s)
 s,b,_=req(a,"GET","/admin?range=custom&from=2026-13-40&to=abc"); check("Bộ lọc dashboard bỏ qua ngày sai",s==200,s)
+# kiểm tra email tức thì, địa chỉ mặc định, mã giảm giá theo sản phẩm, quyền đánh giá sau khi nhận, chống spam giỏ
+s,b,_=req(c,"GET","/auth/check-email?email=thanhhuyfls@gmail.com"); check("Kiểm tra email: báo email đã được dùng",'"ok": false' in b and "đã được sử dụng" in b,b[:120])
+s,b,_=req(c,"GET","/auth/check-email?email=abc"); check("Kiểm tra email: báo sai định dạng",'"ok": false' in b and "định dạng" in b,b[:120])
+uid=sql(f"select id from users where email='{email}'")
+sql(f"insert into addresses(user_id,receiver_name,phone,province,district,ward,street,is_default) values({uid},'Người Nhận Mặc Định','0987654321','TP.HCM','Quận 1','Bến Nghé','12 Lê Lợi',1)")
+s,b,_=req(c,"GET","/checkout"); check("Thanh toán điền sẵn địa chỉ mặc định",'value="Người Nhận Mặc Định"' in b and "12 Lê Lợi, Bến Nghé" in b,s)
+pid10=sql(f"select product_id from product_variants where id={vid10}"); pidx=sql(f"select id from products where id<>{pid10} and is_active=1 limit 1")
+sql(f"insert into coupons(code,discount_type,discount_value,product_id) values('E2EPX{ts}','percent',10,{pidx}),('E2EPOK{ts}','fixed',50000,{pid10})")
+H={"X-CSRF-Token":token(c,"/checkout"),"X-Requested-With":"XMLHttpRequest"}
+s,b,_=req(c,"POST","/coupon/preview",{"coupon_code":f"E2EPX{ts}"},H); check("Mã của sản phẩm khác bị từ chối",s==422,(s,b[:100]))
+s,b,_=req(c,"POST","/coupon/preview",{"coupon_code":f"E2EPOK{ts}"},H); check("Mã đúng sản phẩm được giảm 50.000đ",s==200 and '"discount": 50000' in b,(s,b[:160]))
+sql(f"delete from coupons where code in ('E2EPX{ts}','E2EPOK{ts}')")
+sp,_=client(); req(sp,"GET","/")
+Hs={"X-CSRF-Token":token(sp,"/san-pham/"+slug),"X-Requested-With":"XMLHttpRequest"}
+codes=[req(sp,"POST","/cart/add",{"variant_id":vid,"quantity":1},Hs)[0] for _ in range(21)]
+check("Chống spam: lần thêm giỏ thứ 21 trong 1 phút bị chặn (429)",codes[:20].count(200)==20 and codes[20]==429,codes[-3:])
+# phân quyền: mỗi tài khoản quản trị chỉ vào được khu vực của vai trò mình
+AREAS={"/admin":"dashboard","/admin/products":"products","/admin/orders":"orders","/admin/returns":"returns","/admin/coupons":"coupons"}
+for em,allowed,label in [("donhang@zentech.vn",{"dashboard","orders","returns"},"Nhân viên bán hàng"),("sanpham@zentech.vn",{"dashboard","products","coupons"},"Quản lý sản phẩm")]:
+    sc,_=client(); t=token(sc); s,_,_=req(sc,"POST","/auth/login",{"csrf_token":t,"email":em,"password":"Zentech@123"})
+    got={area for path,area in AREAS.items() if req(sc,"GET",path)[0]==200}
+    denied={area for path,area in AREAS.items() if req(sc,"GET",path)[0]==403}
+    check(f"{label} chỉ vào đúng khu vực được phân",got==allowed and denied==set(AREAS.values())-allowed,(got,denied))
+    s,b,_=req(sc,"GET","/admin"); check(f"Thanh menu của {label} chỉ hiện mục được phép", (('/admin/coupons"' in b)==("coupons" in allowed)) and (('/admin/orders"' in b)==("orders" in allowed)) and label in b)
+sc,_=client(); t=token(sc); req(sc,"POST","/auth/login",{"csrf_token":t,"email":"sanpham@zentech.vn","password":"Zentech@123"})
+t=token(sc,"/admin/products"); s,_,_=req(sc,"POST",f"/admin/orders/update/{oid2}",{"csrf_token":t,"status":"completed"})
+check("Quản lý sản phẩm không gửi được thao tác đơn hàng (403)",s==403,s)
 # non-admin can't access admin
 s,_,h=req(c,"GET","/admin"); check("Khách hàng không vào được khu quản trị",s in(302,403),s)
 # cleanup

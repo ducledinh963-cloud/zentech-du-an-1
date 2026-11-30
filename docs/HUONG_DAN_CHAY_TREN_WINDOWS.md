@@ -51,7 +51,9 @@ Những lần sau chỉ cần: bật MySQL trong XAMPP → bấm đúp `2_chay_w
 
 | Vai trò | Email | Mật khẩu |
 |---|---|---|
-| Quản trị viên | thanhhuyfls@gmail.com | huy103 |
+| Quản trị viên (toàn quyền) | thanhhuyfls@gmail.com | huy103 |
+| Nhân viên bán hàng – Lê Minh Cường (đơn hàng, hoàn hàng) | donhang@zentech.vn | Zentech@123 |
+| Quản lý sản phẩm – Phạm Thu Hà (sản phẩm, mã giảm giá) | sanpham@zentech.vn | Zentech@123 |
 | Khách hàng | nguyenvanan@gmail.com | Password@123 |
 | Khách hàng | tranthibinh@gmail.com | Password@123 |
 

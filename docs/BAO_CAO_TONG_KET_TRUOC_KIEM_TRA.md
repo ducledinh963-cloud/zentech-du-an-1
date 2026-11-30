@@ -77,7 +77,9 @@ ZenTech là website bán gaming gear (chuột, bàn phím, tai nghe, lót chuộ
 
 | Vai trò | Email | Mật khẩu |
 |---|---|---|
-| Quản trị | thanhhuyfls@gmail.com | huy103 |
+| Quản trị (toàn quyền) | thanhhuyfls@gmail.com | huy103 |
+| Nhân viên bán hàng (đơn hàng, hoàn hàng) | donhang@zentech.vn | Zentech@123 |
+| Quản lý sản phẩm (sản phẩm, mã giảm giá) | sanpham@zentech.vn | Zentech@123 |
 | Khách hàng | nguyenvanan@gmail.com | Password@123 |
 
 Mã giảm giá có sẵn: `ZENTECH10` (giảm 10% đơn từ 500.000₫), `GAMING200K`, `NEWUSER50K`.
@@ -260,7 +262,22 @@ Các chức năng thêm sau khi hoàn thiện báo cáo này. Chi tiết từng 
 - [x] Kiểm thử end-to-end (`e2e_test.py`): đạt hết, gồm 25 test mới cho quy trình đơn, trả hàng, ví, giỏ lưu database, giới hạn 10 sản phẩm, mã giảm giá theo danh mục, bộ lọc dashboard
 - [x] Chụp màn hình kiểm tra giao diện: dashboard, chi tiết đơn admin, mã giảm giá, đăng ký, trang sản phẩm iPhone và Apple Watch
 
-### 10.6 Hạn chế mới cần biết
+### 10.6 Phân quyền trang quản trị (cập nhật 30/11/2026)
+
+- [x] Mỗi tài khoản quản trị làm một việc riêng, kiểm tra tập trung tại Router (`app/core/Acl.php`):
+
+  | Vai trò | Tài khoản demo | Được vào |
+  |---|---|---|
+  | Quản trị viên | thanhhuyfls@gmail.com | Tất cả |
+  | Nhân viên bán hàng | donhang@zentech.vn (Lê Minh Cường) | Tổng quan, Đơn hàng, Hoàn hàng |
+  | Quản lý sản phẩm | sanpham@zentech.vn (Phạm Thu Hà) | Tổng quan, Sản phẩm, Mã giảm giá |
+
+- [x] Vào mục không được phép (kể cả gửi form trực tiếp) trả về lỗi 403; menu chỉ hiện mục được phép
+- [x] Đổi vai trò trong database có hiệu lực ngay với phiên đang đăng nhập
+- [x] Lịch sử trạng thái đơn ghi tên người thao tác
+- [x] Sửa ô "Máy Tính Bảng" ở trang chủ không hiện ảnh
+
+### 10.7 Hạn chế mới cần biết
 
 - Đơn khách không bấm "Đã nhận hàng" sẽ nằm ở bước "Shipper đang giao"; chưa có tự chuyển trạng thái sau một thời gian.
 - Thanh toán online là giả lập, chưa nối cổng thanh toán thật. Hoàn tiền qua ngân hàng chỉ ghi nhận, kế toán chuyển khoản tay.

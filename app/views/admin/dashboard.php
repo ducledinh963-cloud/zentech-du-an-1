@@ -84,6 +84,7 @@
     <!-- 2 Column Section: Đơn hàng mới + Cảnh báo tồn kho -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
+        <?php if (Acl::can('orders')): ?>
         <!-- Đơn hàng gần đây (8 cols) -->
         <div class="lg:col-span-8 bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6 space-y-4">
             <div class="flex items-center justify-between">
@@ -130,9 +131,10 @@
                 </table>
             </div>
         </div>
+        <?php endif; ?>
 
-        <!-- Cảnh báo tồn kho (4 cols) -->
-        <div class="lg:col-span-4 bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6 space-y-4">
+        <!-- Cảnh báo tồn kho (4 cols, cả hàng nếu vai trò không xem đơn) -->
+        <div class="<?= Acl::can('orders') ? 'lg:col-span-4' : 'lg:col-span-12' ?> bg-zinc-900/60 border border-zinc-800 rounded-3xl p-6 space-y-4">
             <h2 class="text-base font-bold text-white flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-red-400"></span>
                 Cảnh Báo Tồn Kho Sắp Hết
