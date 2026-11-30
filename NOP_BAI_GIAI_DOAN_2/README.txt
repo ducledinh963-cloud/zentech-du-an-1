@@ -2,9 +2,9 @@ ZENTECH - NOP BAI GIAI DOAN 2 (Du an 1 - Lap trinh website, Nhom 1)
 Truong nhom: Le Thanh Huy - PA00423
 GitHub: https://github.com/huyfls/zentech-du-an-1
 
-01_Bao_Cao_Giai_Doan_2_ZenTech.docx      Bao cao tong ket (muc 10: cap nhat 25/11/2026)
+01_Bao_Cao_Giai_Doan_2_ZenTech.docx      Bao cao tong ket (muc 10: cap nhat 25/11 va 30/11/2026)
 02_Huong_Dan_Chay_Tren_Windows.docx      Huong dan tai va chay tren Windows, tai khoan demo
-03_Bao_Cao_Kiem_Thu_ZenTech.docx         Bao cao kiem thu (176/176 ca dat)
+03_Bao_Cao_Kiem_Thu_ZenTech.docx         Bao cao kiem thu (188/188 ca dat)
 04_Slide_Thuyet_Trinh.pptx               Slide thuyet trinh
 05_Checklist_Cong_Viec_25_11_2026.docx   Checklist cong viec ngay 25/11/2026
 ZenTech_SourceCode.zip                   Toan bo source code
@@ -21,3 +21,8 @@ Chay nhanh tren Windows:
   2. Giai nen ZenTech_SourceCode.zip (vao thu muc khong dau, vd D:\ZenTech)
   3. Bam dup windows\1_cai_dat.bat (lan dau), roi windows\2_chay_web.bat
   4. Trinh duyet mo http://localhost:8001  (quan tri: /admin)
+
+Tai khoan quan tri (moi tai khoan lam mot viec):
+  thanhhuyfls@gmail.com / huy103        Quan tri vien - toan quyen
+  donhang@zentech.vn / Zentech@123      Nhan vien ban hang - don hang, hoan hang
+  sanpham@zentech.vn / Zentech@123      Quan ly san pham - san pham, ma giam gia
